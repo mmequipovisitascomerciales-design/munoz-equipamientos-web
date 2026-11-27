@@ -137,8 +137,6 @@
       <h2 class="sec-title" style="text-align:center;margin-bottom:32px">Trabajamos con los mejores</h2>
     </div>
     <div class="marcas-track-wrap" id="marcas-wrap">
-      <div class="marcas-fade marcas-fade-left"></div>
-      <div class="marcas-fade marcas-fade-right"></div>
       <div class="marcas-hover-left"  id="marcas-hl"></div>
       <div class="marcas-hover-right" id="marcas-hr"></div>
       <div class="marcas-track" id="marcas-track">
@@ -1611,15 +1609,15 @@ function initMarcasCarrusel() {
 }
 .marca-logo {
   flex-shrink: 0;
-  width: 160px;
-  height: 80px;
+  width: 220px;
+  height: 110px;
   background: #fff;
   border: 1.5px solid #e8ecf2;
   border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px 20px;
+  padding: 16px 28px;
   transition: box-shadow .2s, border-color .2s;
 }
 .marca-logo:hover {
@@ -1630,21 +1628,11 @@ function initMarcasCarrusel() {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  filter: grayscale(60%);
-  opacity: .75;
-  transition: filter .2s, opacity .2s;
+  filter: none;
+  opacity: 1;
 }
-.marca-logo:hover img { filter: grayscale(0%); opacity: 1; }
-/* Degradados en los extremos */
-.marcas-fade {
-  position: absolute;
-  top: 0; bottom: 0;
-  width: 120px;
-  z-index: 2;
-  pointer-events: none;
-}
-.marcas-fade-left  { left:  0; background: linear-gradient(to right, #f8f9fb 0%, transparent 100%); }
-.marcas-fade-right { right: 0; background: linear-gradient(to left,  #f8f9fb 0%, transparent 100%); }
+
+
 /* Zonas hover para cambiar dirección */
 .marcas-hover-left, .marcas-hover-right {
   position: absolute;

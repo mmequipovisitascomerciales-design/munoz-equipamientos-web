@@ -130,6 +130,23 @@
     </div>
   </section>
 
+  <!-- MARCAS -->
+  <section class="sec sec-marcas" id="marcas">
+    <div class="sec-inner">
+      <p class="sec-eyebrow" style="text-align:center">Nuestras marcas</p>
+      <h2 class="sec-title" style="text-align:center;margin-bottom:32px">Trabajamos con los mejores</h2>
+    </div>
+    <div class="marcas-track-wrap" id="marcas-wrap">
+      <div class="marcas-fade marcas-fade-left"></div>
+      <div class="marcas-fade marcas-fade-right"></div>
+      <div class="marcas-hover-left"  id="marcas-hl"></div>
+      <div class="marcas-hover-right" id="marcas-hr"></div>
+      <div class="marcas-track" id="marcas-track">
+        <!-- logos cargados dinámicamente -->
+      </div>
+    </div>
+  </section>
+
   <!-- INSTITUCIONAL -->
   <section class="sec sec-alt" id="institucional">
     <div class="sec-inner inst-wrap">
@@ -1325,7 +1342,64 @@ window.addEventListener('scroll', () => {
   renderHomeCategories();
   renderDestacados();
   handleRoute();
+  initMarcasCarrusel();
 })();
+
+/* ── MARCAS CARRUSEL ── */
+function initMarcasCarrusel() {
+  // Lista de logos: agrega/quita archivos en la carpeta /marcas/
+  // Formato: { src: 'ruta', alt: 'Nombre marca' }
+  const MARCAS = [
+    { src: 'marcas/saho.png',      alt: 'SAHO' },
+    { src: 'marcas/morelli.png',   alt: 'Morelli' },
+    { src: 'marcas/inelro.png',    alt: 'Inelro' },
+    { src: 'marcas/frider.png',    alt: 'Frider' },
+    { src: 'marcas/briket.png',    alt: 'Briket' },
+    { src: 'marcas/aramine.png',   alt: 'Aramine' },
+    { src: 'marcas/klimatec.png',  alt: 'Klimatec' },
+    { src: 'marcas/electrolux.png',alt: 'Electrolux' },
+    { src: 'marcas/peabody.png',   alt: 'Peabody' },
+    { src: 'marcas/drean.png',     alt: 'Drean' },
+  ];
+
+  const track = document.getElementById('marcas-track');
+  const wrap  = document.getElementById('marcas-wrap');
+  if (!track || !MARCAS.length) return;
+
+  // Duplicar logos para loop infinito
+  const allLogos = [...MARCAS, ...MARCAS];
+  track.innerHTML = allLogos.map(m =>
+    `<div class="marca-logo"><img src="${m.src}" alt="${m.alt}" onerror="this.closest('.marca-logo').style.display='none'"></div>`
+  ).join('');
+
+  // Ajustar duración según cantidad
+  const dur = Math.max(15, MARCAS.length * 3);
+  track.style.animationDuration = dur + 's';
+
+  // Hover en extremos: cambiar dirección
+  const hl = document.getElementById('marcas-hl');
+  const hr = document.getElementById('marcas-hr');
+
+  hl?.addEventListener('mouseenter', () => {
+    track.style.animationDirection = 'reverse';
+    track.style.animationPlayState = 'running';
+  });
+  hl?.addEventListener('mouseleave', () => {
+    track.style.animationDirection = 'normal';
+  });
+  hr?.addEventListener('mouseenter', () => {
+    track.style.animationDirection = 'normal';
+    track.style.animationPlayState = 'running';
+  });
+
+  // Pausa al hover sobre el track (zona central)
+  track.addEventListener('mouseenter', () => {
+    track.style.animationPlayState = 'paused';
+  });
+  track.addEventListener('mouseleave', () => {
+    track.style.animationPlayState = 'running';
+  });
+}
 </script>
 
 <!-- ═══════════════════════════════════════════════════
@@ -1477,6 +1551,77 @@ window.addEventListener('scroll', () => {
 }
 .chat-panel-send:hover { background: #2a559e; }
 .chat-panel-send svg { width: 16px; height: 16px; }
+
+/* ── MARCAS CARRUSEL ── */
+.sec-marcas { padding: 48px 0; overflow: hidden; }
+.marcas-track-wrap {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+.marcas-track {
+  display: flex;
+  gap: 24px;
+  width: max-content;
+  animation: marcasScroll 30s linear infinite;
+  will-change: transform;
+}
+.marcas-track:hover { animation-play-state: paused; }
+.marcas-track-wrap:hover .marcas-track { animation-play-state: paused; }
+/* Cuando el mouse está sobre el lado izquierdo, retroceder */
+.marcas-track-wrap.dir-left .marcas-track {
+  animation-direction: reverse;
+}
+@keyframes marcasScroll {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.marca-logo {
+  flex-shrink: 0;
+  width: 160px;
+  height: 80px;
+  background: #fff;
+  border: 1.5px solid #e8ecf2;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 20px;
+  transition: box-shadow .2s, border-color .2s;
+}
+.marca-logo:hover {
+  box-shadow: 0 4px 16px rgba(55,103,166,.12);
+  border-color: #c0cfe8;
+}
+.marca-logo img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: grayscale(60%);
+  opacity: .75;
+  transition: filter .2s, opacity .2s;
+}
+.marca-logo:hover img { filter: grayscale(0%); opacity: 1; }
+/* Degradados en los extremos */
+.marcas-fade {
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 120px;
+  z-index: 2;
+  pointer-events: none;
+}
+.marcas-fade-left  { left:  0; background: linear-gradient(to right, #f8f9fb 0%, transparent 100%); }
+.marcas-fade-right { right: 0; background: linear-gradient(to left,  #f8f9fb 0%, transparent 100%); }
+/* Zonas hover para cambiar dirección */
+.marcas-hover-left, .marcas-hover-right {
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 120px;
+  z-index: 3;
+  cursor: pointer;
+}
+.marcas-hover-left  { left:  0; }
+.marcas-hover-right { right: 0; }
 </style>
 
 <!-- Botón flotante -->

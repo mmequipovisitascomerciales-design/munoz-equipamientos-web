@@ -1474,13 +1474,16 @@ async function enviarPedido() {
     items: itemsToSend.map(i => ({
       nombre: i.nombre || '',
       codigo: i.codigo ? String(i.codigo) : '',
-      precio: i.precio ? formatPrice(i.precio) : 'A consultar',
+      precio: i.precio || 0,
+      precioFormateado: i.precio ? formatPrice(i.precio) : 'A consultar',
       qty: i.qty,
-      subtotal: i.precio ? formatPrice(i.precio * i.qty) : 'A consultar'
+      subtotal: i.precio ? i.precio * i.qty : 0,
+      subtotalFormateado: i.precio ? formatPrice(i.precio * i.qty) : 'A consultar'
     })),
     total: itemsToSend.reduce((s,i)=>s+(i.precio||0)*i.qty,0) > 0
       ? formatPrice(itemsToSend.reduce((s,i)=>s+(i.precio||0)*i.qty,0))
-      : 'A consultar'
+      : 'A consultar',
+    totalNumero: itemsToSend.reduce((s,i)=>s+(i.precio||0)*i.qty,0)
   };
 
   try {

@@ -21,6 +21,73 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="styles.css"/>
+<style>
+/* ── Medios de pago ─────────────────────────────────────────── */
+.medios-list { display:flex; flex-direction:column; gap:10px; padding:4px 0 8px; }
+.medio-item {
+  border:1.5px solid #e2e8f0;
+  border-radius:12px;
+  overflow:hidden;
+  cursor:pointer;
+  transition:border-color .18s, box-shadow .18s;
+  background:#fff;
+}
+.medio-item:hover { border-color:#3767a6; box-shadow:0 2px 10px rgba(55,103,166,.1); }
+.medio-item.selected { border-color:#3767a6; box-shadow:0 2px 14px rgba(55,103,166,.15); }
+.medio-header {
+  display:flex; align-items:center; gap:12px;
+  padding:14px 16px;
+  user-select:none;
+}
+.medio-icono { font-size:1.3rem; flex-shrink:0; }
+.medio-info { flex:1; min-width:0; }
+.medio-label { font-weight:600; font-size:.93rem; color:#1a2540; }
+.medio-sub { font-size:.8rem; color:#6b7a99; margin-top:2px; }
+.medio-chevron { color:#6b7a99; }
+.medio-item.selected .medio-chevron { color:#3767a6; }
+.sel-cuota-badge {
+  display:inline-block;
+  font-size:.78rem;
+  color:#3767a6;
+  font-weight:500;
+  margin-top:2px;
+  background:#eef3fb;
+  border-radius:6px;
+  padding:1px 8px;
+}
+.medio-cuotas {
+  max-height:0; overflow:hidden;
+  transition:max-height .28s ease;
+  border-top:0 solid #e2e8f0;
+}
+.medio-cuotas.open {
+  max-height:400px;
+  border-top:1.5px solid #e8edf5;
+}
+.cuota-opt {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 20px;
+  font-size:.88rem;
+  color:#374151;
+  cursor:pointer;
+  transition:background .15s;
+  gap:10px;
+}
+.cuota-opt:hover { background:#f5f8ff; }
+.cuota-opt.selected { background:#eef3fb; color:#3767a6; font-weight:600; }
+.cuota-opt + .cuota-opt { border-top:1px solid #f0f4fa; }
+.cuota-opt-label { flex:1; }
+.cuota-badge-si {
+  font-size:.72rem; font-weight:600;
+  background:#d1fae5; color:#065f46;
+  border-radius:6px; padding:2px 8px;
+  flex-shrink:0;
+}
+.planes-disclaimer {
+  font-size:.78rem; color:#94a3b8;
+  text-align:center; margin-top:12px; padding:0 8px;
+}
+</style>
 </head>
 <body>
 
@@ -1144,7 +1211,82 @@ function renderCart() {
 // ═══════════════════════════════════════════════════════
 let checkoutStep = 1;
 let checkoutData = {};
-let planesData = [];
+
+// ── Medios de pago hardcodeados ──────────────────────────────────────────────
+// coef: divisor de precio lista → precio cuota  |  label: texto mostrado
+// descuento: multiplicador sobre total (ej. 0.95 = 5% off)
+const MEDIOS_PAGO = [
+  {
+    id: 'munoz',
+    label: 'Crédito Muñoz Marchesi',
+    icono: '🏪',
+    cuotas: [
+      { label: '1 cuota (contado con tarjeta)', coef: null, sinInteres: true },
+      { label: '3 cuotas sin interés', coef: null, sinInteres: true },
+      { label: '6 cuotas', coef: 4.2403 },
+      { label: '12 cuotas', coef: 6.7606 },
+      { label: '18 cuotas', coef: 8.4309 },
+    ]
+  },
+  {
+    id: 'contado',
+    label: 'Contado (5% de descuento)',
+    icono: '💵',
+    descuento: 0.05,
+    cuotas: null
+  },
+  {
+    id: 'naranja_nacional',
+    label: 'Tarjeta Naranja Nacional',
+    icono: '🟠',
+    cuotas: [
+      { label: '1 cuota', coef: 0.9804 },
+      { label: '5 cuotas', coef: 4.7710 },
+      { label: '6 cuotas', coef: 5.6926 },
+      { label: '8 cuotas', coef: 7.3726 },
+      { label: '10 cuotas', coef: 9.0204 },
+      { label: '12 cuotas', coef: 10.5597 },
+      { label: '15 cuotas', coef: 12.6156 },
+    ]
+  },
+  {
+    id: 'naranja_visa',
+    label: 'Tarjeta Naranja Visa / Mastercard',
+    icono: '💳',
+    cuotas: [
+      { label: '1 cuota', coef: 0.9804 },
+      { label: '3 cuotas', coef: 2.7445 },
+      { label: '6 cuotas', coef: 5.2025 },
+      { label: '12 cuotas', coef: 9.3743 },
+      { label: '18 cuotas', coef: 9.7466 },
+    ]
+  },
+  {
+    id: 'tuya',
+    label: 'Tarjeta Tuya NBCH',
+    icono: '💳',
+    cuotas: [
+      { label: '1 cuota', coef: 0.9615 },
+      { label: '3 cuotas', coef: 2.8198 },
+      { label: '5 cuotas', coef: 4.2808 },
+      { label: '6 cuotas', coef: 5.3996 },
+      { label: '9 cuotas', coef: 6.8384 },
+      { label: '12 cuotas', coef: 10.1755 },
+      { label: '18 cuotas', coef: 14.4893 },
+    ]
+  },
+  {
+    id: 'mercadopago',
+    label: 'Mercado Pago',
+    icono: '🔵',
+    cuotas: [
+      { label: '3 cuotas', coef: 2.8273 },
+      { label: '6 cuotas', coef: 5.4059 },
+      { label: '9 cuotas', coef: 7.7213 },
+      { label: '12 cuotas', coef: 9.8757 },
+    ]
+  },
+];
 
 function openCheckout() {
   if (!cart.length) return;
@@ -1161,12 +1303,64 @@ function closeCheckout(e) {
   document.body.style.overflow = '';
 }
 
-async function loadPlanes() {
-  if (planesData.length) return;
-  try {
-    const data = await sbFetch('/rest/v1/planes_pago?select=*&activo=eq.true&order=orden.asc');
-    planesData = Array.isArray(data) ? data : [];
-  } catch(e) { planesData = []; }
+function toggleMedioExpand(id) {
+  const medio = MEDIOS_PAGO.find(m => m.id === id);
+  if (!medio || !medio.cuotas) return; // contado no tiene cuotas
+  const cuotasEl = document.getElementById('cuotas-' + id);
+  const chevronEl = document.getElementById('chevron-' + id);
+  if (!cuotasEl) return;
+  const isOpen = cuotasEl.classList.toggle('open');
+  if (chevronEl) chevronEl.style.transform = isOpen ? 'rotate(180deg)' : '';
+}
+
+function selectMedio(id) {
+  const medio = MEDIOS_PAGO.find(m => m.id === id);
+  if (!medio) return;
+  // Si ya estaba seleccionado y tiene cuotas, solo toggle expand
+  if (checkoutData.medioId === id && medio.cuotas) { toggleMedioExpand(id); return; }
+  // Seleccionar medio
+  checkoutData.medioId = id;
+  checkoutData.medio = medio;
+  checkoutData.cuota = null;
+  checkoutData.cuotaLabel = null;
+  // Resaltar visualmente
+  document.querySelectorAll('.medio-item').forEach(el => el.classList.remove('selected'));
+  const el = document.getElementById('medio-' + id);
+  if (el) el.classList.add('selected');
+  // Si es contado → no hay cuotas, listo
+  if (!medio.cuotas) {
+    checkoutData.cuota = null;
+    checkoutData.cuotaLabel = 'Pago al contado (5% de descuento)';
+    document.querySelectorAll('.medio-cuotas').forEach(c => c.classList.remove('open'));
+    document.querySelectorAll('.medio-chevron').forEach(c => c.style.transform = '');
+    return;
+  }
+  // Si tiene cuotas → abrir/cerrar panel
+  document.querySelectorAll('.medio-cuotas').forEach(c => { if (c.id !== 'cuotas-' + id) { c.classList.remove('open'); } });
+  document.querySelectorAll('.medio-chevron').forEach(c => { if (c.id !== 'chevron-' + id) c.style.transform = ''; });
+  toggleMedioExpand(id);
+}
+
+function selectCuota(medioId, cuotaIdx) {
+  const medio = MEDIOS_PAGO.find(m => m.id === medioId);
+  if (!medio || !medio.cuotas) return;
+  const cuota = medio.cuotas[cuotaIdx];
+  if (!cuota) return;
+  checkoutData.cuota = cuota;
+  checkoutData.cuotaLabel = cuota.label;
+  checkoutData.medioId = medioId;
+  checkoutData.medio = medio;
+  // Resaltar cuota seleccionada
+  document.querySelectorAll(`#cuotas-${medioId} .cuota-opt`).forEach((el, i) => {
+    el.classList.toggle('selected', i === cuotaIdx);
+  });
+  // Cerrar panel y mostrar selección en el medio
+  const cuotasEl = document.getElementById('cuotas-' + medioId);
+  if (cuotasEl) cuotasEl.classList.remove('open');
+  const chevronEl = document.getElementById('chevron-' + medioId);
+  if (chevronEl) chevronEl.style.transform = '';
+  const selEl = document.getElementById('sel-cuota-' + medioId);
+  if (selEl) { selEl.textContent = cuota.label; selEl.style.display = 'inline'; }
 }
 
 function renderCheckoutStep() {
@@ -1176,21 +1370,32 @@ function renderCheckoutStep() {
   const footer = document.getElementById('checkout-footer');
 
   if (checkoutStep === 1) {
-    title.textContent = 'Plan de pago';
+    title.textContent = 'Medio de pago';
     sub.textContent = 'Paso 1 de 3 — ¿Cómo querés pagar?';
-    loadPlanes().then(() => {
-      if (!planesData.length) { checkoutData.plan = null; checkoutStep = 2; renderCheckoutStep(); return; }
-      body.innerHTML = `<div class="step-indicator">${[1,2,3].map(i=>`<div class="step-dot${i===1?' active':i<1?' done':''}"></div>`).join('')}</div>
-        <div class="planes-list">${planesData.map(pl => `
-          <div class="plan-item${checkoutData.plan?.id===pl.id?' selected':''}" onclick="selectPlan(this,'${pl.id}')">
-            <div><div class="plan-label">${pl.label||pl.nombre||pl.titulo||'Plan'}</div><div class="plan-sub">${pl.interes===0||pl.interes==='0'?'Sin interés':(pl.descripcion||'Con financiación')}</div></div>
-            ${pl.cuota ? `<div class="plan-cuota">${formatPrice(pl.cuota)}/mes</div>` : ''}
-            <div class="plan-check">${checkoutData.plan?.id===pl.id?'✓':''}</div>
+    body.innerHTML = `<div class="step-indicator">${[1,2,3].map(i=>`<div class="step-dot${i===1?' active':i<1?' done':''}"></div>`).join('')}</div>
+      <div class="medios-list">
+        ${MEDIOS_PAGO.map(m => `
+          <div class="medio-item${checkoutData.medioId===m.id?' selected':''}" id="medio-${m.id}" onclick="selectMedio('${m.id}')">
+            <div class="medio-header">
+              <span class="medio-icono">${m.icono}</span>
+              <div class="medio-info">
+                <div class="medio-label">${m.label}</div>
+                ${m.cuotas ? `<span class="sel-cuota-badge" id="sel-cuota-${m.id}" style="display:${checkoutData.medioId===m.id&&checkoutData.cuotaLabel?'inline':'none'}">${checkoutData.medioId===m.id&&checkoutData.cuotaLabel?checkoutData.cuotaLabel:''}</span>` : `<div class="medio-sub">Descuento del 5% sobre el total</div>`}
+              </div>
+              ${m.cuotas ? `<svg id="chevron-${m.id}" class="medio-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" style="transition:transform .2s;flex-shrink:0"><polyline points="6 9 12 15 18 9"/></svg>` : ''}
+            </div>
+            ${m.cuotas ? `
+            <div class="medio-cuotas${checkoutData.medioId===m.id?' open':''}" id="cuotas-${m.id}">
+              ${m.cuotas.map((c, i) => `
+                <div class="cuota-opt${checkoutData.medioId===m.id&&checkoutData.cuota===c?' selected':''}" onclick="event.stopPropagation();selectCuota('${m.id}',${i})">
+                  <span class="cuota-opt-label">${c.label}</span>
+                  ${c.sinInteres ? '<span class="cuota-badge-si">Sin interés</span>' : ''}
+                </div>`).join('')}
+            </div>` : ''}
           </div>`).join('')}
-        </div>
-        <p class="planes-disclaimer">Los precios son aproximados. El valor final lo confirma un asesor.</p>`;
-      footer.innerHTML = `<div></div><button class="btn-primary" onclick="checkoutNext()">Continuar →</button>`;
-    });
+      </div>
+      <p class="planes-disclaimer">Los precios son aproximados. El valor final lo confirma un asesor.</p>`;
+    footer.innerHTML = `<div></div><button class="btn-primary" onclick="checkoutNext()">Continuar →</button>`;
   } else if (checkoutStep === 2) {
     title.textContent = 'Tus datos';
     sub.textContent = 'Paso 2 de 3 — ¿Con quién hablamos?';
@@ -1208,21 +1413,19 @@ function renderCheckoutStep() {
     const total = cart.reduce((s,c) => s+(c.precio||0)*c.qty, 0);
     body.innerHTML = `<div class="step-indicator">${[1,2,3].map(i=>`<div class="step-dot${i===3?' active':i<3?' done':''}"></div>`).join('')}</div>
       <div class="resumen-cliente"><div class="resumen-cliente-name">${checkoutData.nombre||''}</div><div class="resumen-cliente-tel">${checkoutData.telefono||''}</div></div>
-      ${checkoutData.plan ? `<div class="resumen-plan">${checkoutData.plan.label||checkoutData.plan.nombre||''}</div>` : ''}
+      ${checkoutData.medio ? `<div class="resumen-plan">${checkoutData.medio.icono} ${checkoutData.medio.label}${checkoutData.cuotaLabel ? ' — ' + checkoutData.cuotaLabel : ''}</div>` : ''}
       <div class="resumen-items">${cart.map(item=>`<div class="resumen-item"><span class="resumen-item-name">${item.nombre||''}</span><span class="resumen-item-qty">x${item.qty}</span><span class="resumen-item-price">${item.precio?formatPrice(item.precio*item.qty):'—'}</span></div>`).join('')}</div>
       <div class="resumen-total"><span class="resumen-total-label">Total estimado</span><span class="resumen-total-val">${total?formatPrice(total):'A consultar'}</span></div>`;
     footer.innerHTML = `<button class="btn-secondary" onclick="checkoutBack()">← Volver</button><button class="btn-enviar" onclick="enviarPedido()"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Enviar presupuesto</button>`;
   }
 }
 
-function selectPlan(el, id) {
-  checkoutData.plan = planesData.find(p => String(p.id) === String(id));
-  document.querySelectorAll('.plan-item').forEach(x => x.classList.remove('selected'));
-  el.classList.add('selected');
-  el.querySelector('.plan-check').textContent = '✓';
-}
-
 function checkoutNext() {
+  if (checkoutStep === 1) {
+    if (!checkoutData.medioId) { alert('Por favor seleccioná un medio de pago.'); return; }
+    const medio = checkoutData.medio;
+    if (medio && medio.cuotas && !checkoutData.cuota) { alert('Por favor seleccioná la cantidad de cuotas.'); return; }
+  }
   if (checkoutStep === 2) {
     const nombre = document.getElementById('co-nombre')?.value?.trim();
     const tel = document.getElementById('co-tel')?.value?.trim();
@@ -1266,7 +1469,7 @@ async function enviarPedido() {
   const payload = {
     cliente: checkoutData.nombre || '',
     telefono: checkoutData.telefono || '',
-    plan: checkoutData.plan ? (checkoutData.plan.label || checkoutData.plan.nombre || '') : '',
+    plan: checkoutData.medio ? (checkoutData.medio.label + (checkoutData.cuotaLabel ? ' — ' + checkoutData.cuotaLabel : '')) : '',
     observaciones: (checkoutData.localidad ? `Localidad: ${checkoutData.localidad}` : '') + (checkoutData.nota ? (checkoutData.localidad ? ' | ' : '') + checkoutData.nota : ''),
     items: itemsToSend.map(i => ({
       nombre: i.nombre || '',

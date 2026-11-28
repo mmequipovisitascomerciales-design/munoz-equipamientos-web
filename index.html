@@ -77,6 +77,7 @@
 .cuota-opt.selected { background:#eef3fb; color:#3767a6; font-weight:600; }
 .cuota-opt + .cuota-opt { border-top:1px solid #f0f4fa; }
 .cuota-opt-label { flex:1; }
+.cuota-opt-monto { font-size:.82rem; color:#3767a6; font-weight:600; white-space:nowrap; }
 .cuota-badge-si {
   font-size:.72rem; font-weight:600;
   background:#d1fae5; color:#065f46;
@@ -1372,6 +1373,12 @@ function renderCheckoutStep() {
   if (checkoutStep === 1) {
     title.textContent = 'Medio de pago';
     sub.textContent = 'Paso 1 de 3 — ¿Cómo querés pagar?';
+    const totalCarrito = cart.reduce((s,c) => s+(c.precio||0)*c.qty, 0);
+    const hayPrecios = totalCarrito > 0;
+    const fmtCuota = (total, coef) => {
+      if (!hayPrecios || !coef) return '';
+      return formatPrice(total / coef) + '/cuota';
+    };
     body.innerHTML = `<div class="step-indicator">${[1,2,3].map(i=>`<div class="step-dot${i===1?' active':i<1?' done':''}"></div>`).join('')}</div>
       <div class="medios-list">
         ${MEDIOS_PAGO.map(m => `
@@ -1380,17 +1387,23 @@ function renderCheckoutStep() {
               <span class="medio-icono">${m.icono}</span>
               <div class="medio-info">
                 <div class="medio-label">${m.label}</div>
-                ${m.cuotas ? `<span class="sel-cuota-badge" id="sel-cuota-${m.id}" style="display:${checkoutData.medioId===m.id&&checkoutData.cuotaLabel?'inline':'none'}">${checkoutData.medioId===m.id&&checkoutData.cuotaLabel?checkoutData.cuotaLabel:''}</span>` : `<div class="medio-sub">Descuento del 5% sobre el total</div>`}
+                ${m.cuotas ? `<span class="sel-cuota-badge" id="sel-cuota-${m.id}" style="display:${checkoutData.medioId===m.id&&checkoutData.cuotaLabel?'inline':'none'}">${checkoutData.medioId===m.id&&checkoutData.cuotaLabel?checkoutData.cuotaLabel:''}</span>` : `<div class="medio-sub">${hayPrecios ? formatPrice(totalCarrito * 0.95) + ' — ' : ''}Descuento del 5% sobre el total</div>`}
               </div>
               ${m.cuotas ? `<svg id="chevron-${m.id}" class="medio-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" style="transition:transform .2s;flex-shrink:0"><polyline points="6 9 12 15 18 9"/></svg>` : ''}
             </div>
             ${m.cuotas ? `
             <div class="medio-cuotas${checkoutData.medioId===m.id?' open':''}" id="cuotas-${m.id}">
-              ${m.cuotas.map((c, i) => `
+              ${m.cuotas.map((c, i) => {
+                const montoCuota = c.sinInteres
+                  ? (hayPrecios ? formatPrice(totalCarrito) + ' total' : '')
+                  : (hayPrecios && c.coef ? formatPrice(totalCarrito / c.coef) + '/cuota' : '');
+                return `
                 <div class="cuota-opt${checkoutData.medioId===m.id&&checkoutData.cuota===c?' selected':''}" onclick="event.stopPropagation();selectCuota('${m.id}',${i})">
                   <span class="cuota-opt-label">${c.label}</span>
+                  <span class="cuota-opt-monto">${montoCuota}</span>
                   ${c.sinInteres ? '<span class="cuota-badge-si">Sin interés</span>' : ''}
-                </div>`).join('')}
+                </div>`;
+              }).join('')}
             </div>` : ''}
           </div>`).join('')}
       </div>
